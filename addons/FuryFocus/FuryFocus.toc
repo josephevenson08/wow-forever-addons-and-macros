@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: Fury Focus
+## Notes: Fury warrior priority icons with your keybinds: Whirlwind, Bloodthirst, stance swaps, Execute phase, cooldowns, and Heroic Strike lit by Rage. Uses only what WoW Forever lets addons see.
+## Author: Joseph Evenson
+## Version: 0.2.1
+## SavedVariables: FuryFocusDB
+## IconTexture: Interface\Icons\Spell_Nature_BloodLust
+## AddonCompartmentFunc: FuryFocusCompartment_OnClick
+
+Core.lua
+Spells.lua
+Rage.lua
+Rotation.lua
+Display.lua

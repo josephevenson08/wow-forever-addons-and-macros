@@ -21,9 +21,16 @@ server.
 
 ## Hard limits (read docs/forever-api-notes.md before designing a feature)
 
-- No combat log. No reading live combat numbers. Addons must not give a
-  combat advantage; don't build rotation helpers, threat calculators, or
+- No combat log. No reading live combat numbers. Rotation helpers (like
+  FuryFocus) may only use what the game leaves readable: C_Spell.IsSpellUsable,
+  the never-secret cooldown fields (isActive, isOnGCD), the player's own
+  casts and stance, button highlights, and Blizzard's C_AssistedCombat. Never
+  try to get around secret values. Don't build threat calculators or
   enemy-cooldown trackers.
+- Showing a secret value is fine when Blizzard's documented display path does
+  it: `UnitPowerPercent(unit, power, false, curve)` with a `C_CurveUtil` curve,
+  passed straight to `SetAlpha`/`SetValue`/`SetText` (see FuryFocus/Rage.lua).
+  Never branch on the result, compare it (not even with nil) or store it.
 - Secret values: `UnitHealth` and some unit names/booleans can't be used in
   math, comparisons, or string building. Guard with `issecretvalue`.
 - No addon messages to other players inside instances. GUIDs are obfuscated.

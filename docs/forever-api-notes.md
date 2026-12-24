@@ -72,6 +72,20 @@ combat. Concretely:
   unit names, `UnitCanAttack`, `UnitExists`. Check with `issecretvalue(x)`.
   You can still pass secret health straight into
   `StatusBar:SetMinMaxValues` / `SetValue` to draw a bar.
+- **Curves show a secret without reading it.** `UnitPowerPercent(unit, power,
+  unmodified, curve)` runs the hidden 0 to 1 percentage through a
+  `C_CurveUtil.CreateCurve()` curve, and `SetAlpha`, `SetVertexColor`,
+  `SetStatusBarColor`, `SetValue` and `SetText` accept the hidden result.
+  From Blizzard's API documentation (`forever` branch of Gethe/wow-ui-source);
+  not confirmed in game yet (FuryFocus uses it).
+- `C_Spell.GetSpellCooldown`: `isActive`, `isEnabled` and `isOnGCD` are never
+  secret, but Blizzard says to trust `isOnGCD` only while handling
+  `SPELL_UPDATE_COOLDOWN`.
+- **Old action bar globals may be missing.** `HasAction`, `GetBonusBarOffset`,
+  `GetActionBarPage`, `GetActionTexture` and friends only exist while the
+  `loadDeprecationFallbacks` CVar is on (Blizzard_DeprecatedActionBar). Use
+  `C_ActionBar.*`. `GetActionInfo` is still a global; for a macro that shows a
+  spell it returns `"macro", spellID, "spell"`, not the macro's number.
 - Reportedly readable in combat: unit name, class, level, cast bars and the
   spell being cast, aggro state, your own max health/power. Reportedly hidden:
   current health/power, exact threat, other units' max health/power, auras and
