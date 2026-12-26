@@ -1,21 +1,28 @@
--- Fury Focus: the Fury priority.
+-- Fury Focus: the Fury priority for raids.
 --
 -- Level 60 raid Fury, dual-wielding, living in Berserker Stance. The order
--- comes from 13 top Warcraft Logs parses and the WoWSims Forever simulator
+-- comes from the WoWSims Forever simulator and 13 top Warcraft Logs parses
 -- (numbers and links in the README). Each update picks:
---   main      the next global-cooldown ability to press (or a stance swap)
---   queue     the on-next-swing Rage dump: Heroic Strike, or Cleave in AoE
---   cooldowns the burst buttons that are ready
+--   main    the next global-cooldown ability to press
+--   swap    Battle Stance, when a trip is worth it. Swapping throws away Rage
+--           above 25, so Display lays this icon over the main one only while
+--           you're low on Rage.
+--   burst   Death Wish, Recklessness, then your racial, on bosses only. It
+--           has its own icon, so saving one for later never hides the
+--           rotation. Before Execute range it's only Death Wish, and Display
+--           lights it by the boss's health (see DeathWishMarks).
+--   queue   the on-next-swing Rage dump: Heroic Strike, or Cleave in AoE
 --
 -- Priority for the main icon, single target:
 --   1. Battle Shout if it has run out (or is about to, out of combat)
---   2. Execute phase: Execute and nothing else; Reckless Swings when short
---      on Rage
+--   2. Execute phase: Execute and nothing else
 --   3. Sunder Armor, a few at the pull (or kept up, if you set 5)
 --   4. Whirlwind, then Bloodthirst
---   5. Only while both of those are more than one global cooldown away:
---      refresh Battle Shout, swap to Battle Stance for Spearing Strike and
---      Rend, Reckless Swings, Hamstring, Berserker Rage
+--   5. Reckless Swings when neither is an option
+--   6. Only while both are more than one global cooldown away: refresh
+--      Battle Shout and Hamstring (both before 5), Berserker Rage (after)
+-- Battle Stance trips are for Overpower and Spearing Strike. Rend is only
+-- pressed while you're over there anyway.
 -- AoE mode: Whirlwind, Execute, Bloodthirst, no Sunder and no stance swaps.
 
 local _, ns = ...
@@ -29,11 +36,12 @@ local SHOUT, SHOUT_DURATION, SHOUT_REFRESH = "Battle Shout", 120, 10
 local SUNDER, SUNDER_DURATION, SUNDER_REFRESH = "Sunder Armor", 30, 8
 local SUNDER_OPENING = 15      -- seconds into a fight that opening Sunders are suggested
 local REND, REND_DURATION = "Rend", 21
+local REND_REFRESH = 15        -- in Battle Stance anyway: recast with this much or less left
 local BATTLE, BERSERKER = "Battle Stance", "Berserker Stance"
 
 local GCD = 1.5
 local LAG = 0.2                -- how far a filler may push Bloodthirst or Whirlwind back
-local SWAP_REST = 5            -- seconds between suggested trips to Battle Stance
+local SWAP_REST = 5            -- after a trip to Battle Stance that got you nothing, wait this long
 
 -- With Improved Whirlwind; every top parse shows exactly these gaps.
 local CORE_COOLDOWN = { ["Bloodthirst"] = 6, ["Whirlwind"] = 8 }
@@ -47,8 +55,13 @@ for _, name in ipairs({ "Bloodthirst", "Whirlwind", "Execute", "Overpower", "Spe
     ON_GCD[name] = true
 end
 
-local COOLDOWNS = { "Death Wish", "Recklessness", "Bloodrage", "Blood Fury", "Berserking" }
-local BURST = { ["Death Wish"] = true, ["Recklessness"] = true, ["Blood Fury"] = true, ["Berserking"] = true }
+-- The tracked row: what makes Rage, then what you burst with.
+local TRACKED = { "Bloodrage", "Berserker Rage", "Death Wish", "Recklessness", "Blood Fury", "Berserking" }
+local BURST = { "Death Wish", "Recklessness", "Blood Fury", "Berserking" }
+
+Rotation.SWAP_RAGE = 35        -- a swap keeps 25 Rage, so go at this much or less
+Rotation.BLOODRAGE_RAGE = 50   -- Bloodrage lights up at this much Rage or less
+local DEATH_WISH, DEATH_WISH_COOLDOWN = 30, 180
 
 ---------------------------------------------------------------------------
 -- Things we track ourselves from your own casts
@@ -59,24 +72,34 @@ local lastGCD = 0
 local lastShout                -- GetTime() of your last Battle Shout
 local sunders, lastSunder = 0, 0
 local lastRend
-local lastBerserker = 0        -- when you last went back to Berserker Stance
-local fightStart
+local tripPaid = true          -- did this trip to Battle Stance land anything?
+local noSwapBefore = 0         -- GetTime() before which we don't suggest another trip
+local fightStart               -- when you got into combat
+local bossStart                -- when the boss was pulled, if the game said so
 local executeSeen = false      -- Execute has been usable on this target
 
 function Rotation:OnOwnCast(name)
     local now = GetTime()
     if ON_GCD[name] then lastGCD = now end
     if CORE_COOLDOWN[name] then lastCast[name] = now end
+    S:NoteCast(name)
     if name == SHOUT then
         lastShout = now
     elseif name == SUNDER then
         if now - lastSunder > SUNDER_DURATION then sunders = 0 end
         sunders = math.min(5, sunders + 1)
         lastSunder = now
+    elseif name == BATTLE then
+        tripPaid = false
+    elseif name == BERSERKER then
+        -- a highlight that never turned into an Overpower: don't loop on it
+        if not tripPaid then noSwapBefore = now + SWAP_REST end
+        tripPaid = true
     elseif name == REND then
         lastRend = now
-    elseif name == BERSERKER then
-        lastBerserker = now
+        tripPaid = true
+    elseif name == "Overpower" or name == "Spearing Strike" then
+        tripPaid = true
     end
 end
 
@@ -88,6 +111,33 @@ end
 
 function Rotation:OnCombat(started)
     fightStart = started and GetTime() or nil
+end
+
+-- Kept apart from OnCombat: dying and getting a battle res restarts your
+-- combat, but not the boss fight.
+function Rotation:OnEncounter(started)
+    bossStart = started and GetTime() or nil
+    if started then fightStart = bossStart end
+end
+
+-- When to press Death Wish, as marks on the boss's health bar. It should
+-- cover the last 30 seconds. We can't see the health, but we do know how long
+-- the fight has lasted: after 60 seconds, a boss at 33% has about 30 to go.
+-- So: seconds left = elapsed * health / (1 - health), solved for health.
+-- Returns low, high in percent. Press it at `low` or below. Also press it at
+-- `high` or above (nil at first): that fight will last longer than the
+-- cooldown, so you get it back for the end.
+function Rotation:DeathWishMarks()
+    local start = bossStart or fightStart
+    if not start then return 20 end
+    local elapsed = GetTime() - start
+    local low = math.max(20, math.min(50, math.floor(100 * DEATH_WISH / (DEATH_WISH + elapsed) + 0.5)))
+    local high
+    if elapsed >= 15 then
+        local both = DEATH_WISH_COOLDOWN + 5
+        high = math.max(low + 2, math.ceil(100 * both / (both + elapsed)))
+    end
+    return low, high
 end
 
 function Rotation:SunderCount()
@@ -108,9 +158,20 @@ local function SunderDue()
     return count < db.sunderStacks
 end
 
+-- A boss, not trash? None of these three are ever hidden from addons.
+function Rotation:OnBoss()
+    local boss = UnitIsBossMob and UnitIsBossMob("target")
+    if boss and not ns.Secret(boss) then return true end
+    local level = UnitLevel("target")
+    if not ns.Secret(level) and level == -1 then return true end
+    local kind = UnitClassification("target")
+    return not ns.Secret(kind) and kind == "worldboss"
+end
+
+-- Rend needs time to pay off, so bosses only.
 local function RendDue()
-    if not ns.db.rend or not S:Known(REND) then return false end
-    return not lastRend or GetTime() - lastRend >= REND_DURATION
+    if not ns.db.rend or not S:Known(REND) or not Rotation:OnBoss() then return false end
+    return not lastRend or REND_DURATION - (GetTime() - lastRend) <= REND_REFRESH
 end
 
 -- Battle Shout: seconds left (nil when unknown) and whether it's due.
@@ -246,13 +307,14 @@ end
 -- The pick
 ---------------------------------------------------------------------------
 
--- Walks the priority and returns the first ability that's ready.
+-- Walks the priority. Returns the first ability that's ready, and Battle
+-- Stance as well when a trip there beats it at low Rage.
 local function FuryPick(execute)
     local db = ns.db
     local stance = S:Stance()
     local inBattle = stance == BATTLE
-    local inBerserker = stance == BERSERKER
-    local swaps = db.swaps and S:Known(BATTLE) and S:Known(BERSERKER)
+    local canSwap = db.swaps and not db.aoe and stance == BERSERKER and GetTime() >= noSwapBefore and S:Ready(BATTLE)
+    local canReturn = db.swaps and inBattle
 
     local pick
     local function Try(name)
@@ -260,77 +322,116 @@ local function FuryPick(execute)
         return pick
     end
 
-    local shoutLeft, shoutDue = Rotation:ShoutState()
-    if shoutDue and (shoutLeft <= 0 or not UnitAffectingCombat("player")) and Try(SHOUT) then return pick end
-
     if execute then
+        -- Recklessness needs Berserker Stance, so go home for it first
+        if canReturn and db.cooldowns and not Busy("Recklessness") and Try(BERSERKER) then return pick end
         if db.aoe and Try("Whirlwind") then return pick end
         if Try("Execute") then return pick end
-        -- short on Rage: go home, then make some
-        if swaps and inBattle and Try(BERSERKER) then return pick end
-        return Try("Reckless Swings")
+        -- short on Rage: Bloodrage and your swings bring it back
+        if inBattle and Try("Overpower") then return pick end
+        if canReturn and Try(BERSERKER) then return pick end
+        if db.aoe then Try("Reckless Swings") end
+        return pick
     end
 
+    local shoutLeft, shoutDue = Rotation:ShoutState()
+    if shoutDue and (shoutLeft <= 0 or not UnitAffectingCombat("player")) and Try(SHOUT) then return pick end
     if SunderDue() and Try(SUNDER) then return pick end
 
-    if db.aoe then
-        if swaps and inBattle and not Busy("Whirlwind") and Try(BERSERKER) then return pick end
-        if Try("Whirlwind") or Try("Bloodthirst") then return pick end
-    elseif inBattle then
-        -- Whirlwind and most of your crit need Berserker Stance, so finish
-        -- what we came for and go back.
-        if Try("Overpower") or Try("Spearing Strike") or Try("Bloodthirst") then return pick end
-        if RendDue() and Try(REND) then return pick end
-        if swaps and Try(BERSERKER) then return pick end
-    else
-        local rested = GetTime() - lastBerserker >= SWAP_REST
-        if swaps and inBerserker and rested and S:Glowing("Overpower")
-            and not S:OnCooldown("Overpower") and Try(BATTLE) then
-            return pick
-        end
-        if Try("Whirlwind") or Try("Bloodthirst") then return pick end
-        if swaps and inBerserker and rested and Room() then
-            local spear = S:Known("Spearing Strike") and not S:OnCooldown("Spearing Strike")
-            if (spear or RendDue()) and not shoutDue and Try(BATTLE) then return pick end
-        end
+    local room = Room()
+    local swap
+    if canSwap then
+        local overpower = S:Glowing("Overpower") and not S:OnCooldown("Overpower")
+        local spear = room and not shoutDue and S:Known("Spearing Strike") and not S:OnCooldown("Spearing Strike")
+        if overpower or spear then swap = BATTLE end
     end
 
-    -- Fillers: Reckless Swings also helps when you can't afford the big two.
-    local room = Room()
-    if room and shoutDue and Try(SHOUT) then return pick end
-    if (room or Starved("Bloodthirst") or Starved("Whirlwind")) and Try("Reckless Swings") then return pick end
-    if room then
-        if not db.aoe and Rotation:HamstringOn() and Try("Hamstring") then return pick end
-        Try("Berserker Rage")
+    if inBattle and not db.aoe then
+        -- finish what we came for, add Rend, and go back
+        if Try("Overpower") or Try("Spearing Strike") or Try("Bloodthirst") then return pick end
+        if room and shoutDue and Try(SHOUT) then return pick end
+        if RendDue() and Try(REND) then return pick end
+        if canReturn and Try(BERSERKER) then return pick end
+    elseif canReturn and not Busy("Whirlwind") and Try(BERSERKER) then
+        return pick
     end
-    return pick
+    if Try("Whirlwind") or Try("Bloodthirst") then return pick, swap end
+
+    -- Fillers. Reckless Swings doesn't wait for a gap: pressing it the moment
+    -- the big two aren't an option beats holding it.
+    if room and shoutDue and Try(SHOUT) then return pick, swap end
+    if room and not db.aoe and Rotation:HamstringOn() and Try("Hamstring") then return pick, swap end
+    if Try("Reckless Swings") then return pick, swap end
+    if room then Try("Berserker Rage") end
+    return pick, swap
 end
 
--- Returns main, queue, cooldowns (list of names), executePhase, burstNames (set)
+local picked = {}
+
+-- The next burst ability, and whether Display should light it by health.
+local function BurstPick(execute)
+    if not ns.db.cooldowns or not UnitAffectingCombat("player") or not Rotation:OnBoss() then return nil end
+    if not execute then return S:Ready("Death Wish") and "Death Wish" or nil, true end
+    for _, name in ipairs(BURST) do
+        if S:Ready(name) then return name end
+    end
+end
+
+-- Returns a table with main, swap, burst, queue (spell names or nil),
+-- byHealth (light the burst icon by the boss's health) and execute (true in
+-- the execute phase). The same table is reused every time.
 function Rotation:Pick()
     local db = ns.db
     local execute = self:ExecutePhase()
-    local main
-    if db.mode == "blizzard" then main = AssistantPick() end
-    if not main then main = FuryPick(execute) end
+    wipe(picked)
+    picked.execute = execute
+    if db.mode == "blizzard" then picked.main = AssistantPick() end
+    if not picked.main then picked.main, picked.swap = FuryPick(execute) end
+
+    picked.burst, picked.byHealth = BurstPick(execute)
 
     -- Rage dump. On one target it stops in the execute phase; with adds the
     -- top parses keep cleaving. When the game lets us light the icon by Rage
     -- (Display does that), it's always a candidate here.
-    local queue
     local dump = db.aoe and "Cleave" or "Heroic Strike"
-    if (not execute or db.aoe) and S:Known(dump) and S:Ready(dump) and not S:Queued(dump)
-        and (ns.Rage:Works() or RageToSpare()) then
-        queue = dump
+    if (not execute or db.aoe) and S:Ready(dump) and not S:Queued(dump) and (ns.Rage:Works() or RageToSpare()) then
+        picked.queue = dump
     end
+    return picked
+end
 
-    -- Burst and Rage cooldowns that are ready now
-    local cooldowns = {}
-    if db.cooldowns then
-        for _, name in ipairs(COOLDOWNS) do
-            if S:Known(name) and S:Ready(name) then cooldowns[#cooldowns + 1] = name end
+local tracked = {}
+
+-- The tracked row, always in the same order. Each entry has the name, the
+-- seconds left (0 = ready, nil = on cooldown for an unknown time) and `cue`:
+--   "now"    press it
+--   "rage"   press it if you're low on Rage (Display lights it by Rage)
+--   "health" press it if the boss is low (Display lights it by health)
+function Rotation:Tracked(pick)
+    local n = 0
+    for _, name in ipairs(TRACKED) do
+        if S:Known(name) then
+            n = n + 1
+            local entry = tracked[n] or {}
+            tracked[n] = entry
+            entry.name, entry.left, entry.cue = name, S:CooldownLeft(name), nil
+            if entry.left == 0 and UnitAffectingCombat("player") then
+                if name == pick.main then
+                    entry.cue = "now"
+                elseif name == pick.burst then
+                    entry.cue = pick.byHealth and "health" or "now"
+                elseif name == "Bloodrage" then
+                    -- off the global cooldown: in the execute phase it's for
+                    -- the moment you can't afford Execute
+                    if not pick.execute then
+                        entry.cue = "rage"
+                    elseif Starved("Execute") then
+                        entry.cue = "now"
+                    end
+                end
+            end
         end
     end
-
-    return main, queue, cooldowns, execute, BURST
+    for i = n + 1, #tracked do tracked[i] = nil end
+    return tracked
 end

@@ -77,7 +77,12 @@ combat. Concretely:
   `C_CurveUtil.CreateCurve()` curve, and `SetAlpha`, `SetVertexColor`,
   `SetStatusBarColor`, `SetValue` and `SetText` accept the hidden result.
   From Blizzard's API documentation (`forever` branch of Gethe/wow-ui-source);
-  not confirmed in game yet (FuryFocus uses it).
+  not confirmed in game yet (FuryFocus uses it). `UnitHealthPercent(unit,
+  usePredicted, curve)` does the same for health, so an icon can light up at a
+  share of the boss's health.
+- **Never secret**, per the same documentation: `IsInInstance`,
+  `UnitClassification`, `UnitIsBossMob`, `UnitLevel`, `UnitAffectingCombat`,
+  `C_Spell.IsSpellInRange`, and the `ENCOUNTER_START` / `ENCOUNTER_END` events.
 - `C_Spell.GetSpellCooldown`: `isActive`, `isEnabled` and `isOnGCD` are never
   secret, but Blizzard says to trust `isOnGCD` only while handling
   `SPELL_UPDATE_COOLDOWN`.

@@ -76,6 +76,31 @@ function Spells:OnCooldown(name)
     return duration > 1.5 and start + duration > GetTime()
 end
 
+-- Seconds each cooldown lasts. Corrected below whenever the game lets us
+-- read the real one (out of combat).
+local COOLDOWN = { ["Bloodrage"] = 60, ["Berserker Rage"] = 30, ["Death Wish"] = 180, ["Recklessness"] = 1800,
+                   ["Blood Fury"] = 120, ["Berserking"] = 180 }
+local readyAt = {}     -- name -> GetTime() when it comes back
+
+-- You pressed it: start our own countdown, because combat hides the game's.
+function Spells:NoteCast(name)
+    if COOLDOWN[name] then readyAt[name] = GetTime() + COOLDOWN[name] end
+end
+
+-- Seconds until a cooldown is back: 0 when ready, nil when it isn't ready
+-- and we don't know how long is left (used before you logged in, say).
+function Spells:CooldownLeft(name)
+    if not self:OnCooldown(name) then return 0 end
+    local cd = C_Spell.GetSpellCooldown(name)
+    local start, duration = cd.startTime, cd.duration
+    if not Secret(start) and not Secret(duration) and start and duration and duration > 1.5 then
+        COOLDOWN[name] = duration
+        readyAt[name] = start + duration
+    end
+    local left = readyAt[name] and readyAt[name] - GetTime()
+    return left and left > 0 and left or nil
+end
+
 -- usable, notEnoughRage. "Usable" already covers stance, Rage and target
 -- conditions such as Execute range.
 function Spells:Usable(name)

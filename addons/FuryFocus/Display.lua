@@ -1,10 +1,16 @@
--- Fury Focus: the icons on screen.
+-- Fury Focus: the icons on screen. They only show in raids unless you change
+-- that with /fury show.
 --
---   [ main ] [queue]        main  = next ability to press (large)
---   [== rage |  ==]         queue = Heroic Strike / Cleave when Rage allows
---   [BS][cd][cd][cd]        rage  = your Rage, with a mark at that amount
---                           BS    = Battle Shout timer, always shown
---                           cd    = burst cooldowns that are ready
+--   [ main ] [queue] [burst]
+--   [== rage |  ==]         main  = next ability to press (large). A swap to
+--   [BS][BR][ZR][DW][RK]            Battle Stance covers it at low Rage
+--                           queue = Heroic Strike / Cleave when Rage allows
+--                           burst = Death Wish, Recklessness: press it now
+--                           rage  = your Rage, with a mark at that amount
+--                           BS    = Battle Shout timer
+--                           rest  = Bloodrage, Berserker Rage, Death Wish,
+--                                   Recklessness: grey with a countdown, in
+--                                   color when ready, gold edge = press it
 --
 -- Each icon shows the key it's bound to in its top-right corner. Unlock
 -- with /fury unlock to drag it anywhere; lock again with /fury lock.
@@ -56,6 +62,17 @@ local function Icon(parent, size)
     return icon
 end
 
+-- The colored edge around an icon, or none.
+local function Edge(icon, color)
+    icon.glow:SetAlpha(1)
+    if color then
+        icon.glow:SetColorTexture(color[1], color[2], color[3], 1)
+        icon.glow:Show()
+    else
+        icon.glow:Hide()
+    end
+end
+
 local function ShowIcon(icon, name, glow)
     if not name then
         icon:Hide()
@@ -63,13 +80,19 @@ local function ShowIcon(icon, name, glow)
     end
     icon.tex:SetTexture(ns.Spells:Texture(name))
     icon.key:SetText(ns.Spells:Key(name))
-    if glow then
-        icon.glow:SetColorTexture(glow[1], glow[2], glow[3], 1)
-        icon.glow:Show()
-    else
-        icon.glow:Hide()
-    end
+    Edge(icon, glow)
     icon:Show()
+end
+
+-- An icon that Rage.lua fades in and out: the game decides whether you see
+-- it (`works, alpha`). When it can't, `fallback` decides.
+local function ShowFaded(icon, name, glow, fallback, works, alpha)
+    if not name or not (works or fallback) then
+        icon:Hide()
+        return
+    end
+    ShowIcon(icon, name, glow)
+    if works then icon:SetAlpha(alpha) else icon:SetAlpha(1) end
 end
 
 -- The Rage bar: fill, number, a white mark at the Heroic Strike (or Cleave)
@@ -98,10 +121,11 @@ local function RageBar(parent, width)
     return bar
 end
 
--- 125 -> "2:05", 42 -> "42", nil -> "?"
+-- 1500 -> "25m", 125 -> "2:05", 42 -> "42", nil -> "?"
 local function FormatTime(seconds)
     if not seconds then return "?" end
     seconds = math.ceil(seconds)
+    if seconds >= 600 then return math.ceil(seconds / 60) .. "m" end
     if seconds >= 60 then return format("%d:%02d", math.floor(seconds / 60), seconds % 60) end
     return tostring(seconds)
 end
@@ -132,8 +156,13 @@ function Display:Create()
 
     self.main = Icon(f, MAIN)
     self.main:SetPoint("TOPLEFT")
+    self.swap = Icon(f, MAIN)
+    self.swap:SetAllPoints(self.main)
+    self.swap:SetFrameLevel(self.main:GetFrameLevel() + 2)   -- covers the main icon
     self.queue = Icon(f, SMALL)
     self.queue:SetPoint("BOTTOMLEFT", self.main, "BOTTOMRIGHT", GAP, 0)
+    self.burst = Icon(f, SMALL)
+    self.burst:SetPoint("LEFT", self.queue, "RIGHT", GAP + 4, 0)
 
     self.rage = RageBar(f, MAIN + GAP + SMALL)
     self.rage:SetPoint("TOPLEFT", self.main, "BOTTOMLEFT", 0, -GAP - 1)
@@ -145,19 +174,20 @@ function Display:Create()
     self.banner:SetText("EXECUTE")
     self.banner:Hide()
 
-    -- Battle Shout timer: always on screen, red when it's missing or ending
+    -- Battle Shout timer: red when it's missing or ending
     self.shout = Icon(f, CD)
     self.shout:SetPoint("TOPLEFT", self.main, "BOTTOMLEFT", 0, -GAP - BAR - 6)
-    self.shout.timer = self.shout:CreateFontString(nil, "OVERLAY")
-    self.shout.timer:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
-    self.shout.timer:SetPoint("BOTTOM", 0, 2)
-
     self.cds = {}
     for i = 1, 5 do
         local icon = Icon(f, CD)
-        local previous = self.cds[i - 1] or self.shout
-        icon:SetPoint("LEFT", previous, "RIGHT", GAP, 0)
+        icon:SetPoint("LEFT", self.cds[i - 1] or self.shout, "RIGHT", GAP, 0)
         self.cds[i] = icon
+    end
+    for i = 0, 5 do
+        local icon = self.cds[i] or self.shout
+        icon.timer = icon:CreateFontString(nil, "OVERLAY")
+        icon.timer:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
+        icon.timer:SetPoint("BOTTOM", 0, 2)
     end
 
     self.frame = f
@@ -210,16 +240,27 @@ function Display:UpdateRage()
         bar:SetValue(ns.Rage:Amount())
     end
     if not pcall(bar.text.SetText, bar.text, ns.Rage:Amount()) then bar.text:Hide() end
-    local lit, alpha = ns.Rage:Alpha(threshold)
+    local lit, alpha = ns.Rage:AtLeast(threshold)
     if lit then bar.hot:SetAlpha(alpha) else bar.hot:SetAlpha(0) end
 end
 
 -- Show sample icons while unlocked so there's something to drag.
-local SAMPLE = { main = "Bloodthirst", queue = "Heroic Strike", cds = { "Death Wish", "Recklessness", "Bloodrage" } }
+local SAMPLE = { main = "Bloodthirst", queue = "Heroic Strike", burst = "Death Wish",
+                 cds = { "Bloodrage", "Berserker Rage", "Death Wish", "Recklessness" } }
+
+-- In a raid: inside a raid instance, or on a world boss with a raid group.
+function Display:InRaid()
+    local inside, kind = IsInInstance()
+    if inside then return kind == "raid" end
+    if not IsInRaid() then return false end
+    local rank = UnitClassification("target")
+    return not ns.Secret(rank) and rank == "worldboss"
+end
 
 -- Should the icons be on screen at all?
 local function WantVisible()
     if not ns.db.locked or ns.db.show == "always" then return true end
+    if ns.db.show == "raid" and not Display:InRaid() then return false end
     if UnitAffectingCombat("player") then return true end
     local exists = UnitExists("target")
     if ns.Secret(exists) then return true end
@@ -228,6 +269,46 @@ local function WantVisible()
     local canAttack = UnitCanAttack("player", "target")
     if ns.Secret(dead) or ns.Secret(canAttack) then return true end
     return canAttack and not dead
+end
+
+-- Battle Shout: grey with "?" until we know when you last shouted.
+function Display:UpdateShout()
+    if not ns.Spells:Known("Battle Shout") then
+        self.shout:Hide()
+        return
+    end
+    local left, due = ns.Rotation:ShoutState()
+    ShowIcon(self.shout, "Battle Shout", due and RED or nil)
+    self.shout.tex:SetDesaturated(left == nil)
+    self.shout.timer:SetText(FormatTime(left))
+    if due then
+        self.shout.timer:SetTextColor(RED[1], RED[2], RED[3])
+    else
+        self.shout.timer:SetTextColor(1, 1, 1)
+    end
+end
+
+-- Bloodrage, Berserker Rage, Death Wish, Recklessness and racials.
+function Display:UpdateTracked(pick)
+    local list = ns.db.cooldowns and ns.Rotation:Tracked(pick) or nil
+    for i, icon in ipairs(self.cds) do
+        local entry = list and list[i]
+        ShowIcon(icon, entry and entry.name, entry and entry.cue and GOLD or nil)
+        if entry then
+            local ready = entry.left == 0
+            icon.tex:SetDesaturated(not ready)
+            icon.timer:SetText(ready and "" or entry.left and FormatTime(entry.left) or "")
+            -- the gold edge fades in by your Rage or the boss's health
+            local works, alpha
+            if entry.cue == "rage" then
+                works, alpha = ns.Rage:AtMost(ns.Rotation.BLOODRAGE_RAGE)
+            elseif entry.cue == "health" then
+                works, alpha = ns.Rage:Target(ns.Rotation:DeathWishMarks())
+                if not works then icon.glow:Hide() end
+            end
+            if works then icon.glow:SetAlpha(alpha) end
+        end
+    end
 end
 
 function Display:Update()
@@ -241,45 +322,50 @@ function Display:Update()
 
     if not ns.db.locked then
         ShowIcon(self.main, SAMPLE.main)
+        self.swap:Hide()
         ShowIcon(self.queue, SAMPLE.queue)
         self.queue:SetAlpha(1)
+        ShowIcon(self.burst, SAMPLE.burst, GOLD)
+        self.burst:SetAlpha(1)
         self:UpdateRage()
         ShowIcon(self.shout, "Battle Shout")
         self.shout.tex:SetDesaturated(false)
         self.shout.timer:SetText("2:00")
         self.shout.timer:SetTextColor(1, 1, 1)
-        for i, icon in ipairs(self.cds) do ShowIcon(icon, SAMPLE.cds[i]) end
+        for i, icon in ipairs(self.cds) do
+            ShowIcon(icon, SAMPLE.cds[i])
+            icon.tex:SetDesaturated(false)
+            icon.timer:SetText("")
+        end
         self.banner:Hide()
         return
     end
 
-    local main, queue, cooldowns, execute, burst = ns.Rotation:Pick()
-    ShowIcon(self.main, main, main and STANCES[main] and BLUE or execute and RED or nil)
-    ShowIcon(self.queue, queue)
-    if queue then
+    local Rage, Rotation = ns.Rage, ns.Rotation
+    local pick = Rotation:Pick()
+    local main = pick.main
+    ShowIcon(self.main, main, main and (STANCES[main] and BLUE or pick.execute and RED) or nil)
+    -- a swap throws Rage away, so it only shows while you're low on it
+    if pick.swap then
+        ShowFaded(self.swap, pick.swap, BLUE, true, Rage:AtMost(Rotation.SWAP_RAGE))
+    else
+        self.swap:Hide()
+    end
+    if pick.burst and pick.byHealth then
+        -- Death Wish for the last 30 seconds can start before Execute range
+        ShowFaded(self.burst, pick.burst, GOLD, false, Rage:Target(Rotation:DeathWishMarks()))
+    else
+        ShowIcon(self.burst, pick.burst, GOLD)
+        self.burst:SetAlpha(1)
+    end
+    ShowIcon(self.queue, pick.queue)
+    if pick.queue then
         -- invisible below the Rage threshold, fully visible from it up
-        local works, alpha = ns.Rage:Alpha(ns.Rotation:DumpThreshold())
+        local works, alpha = Rage:AtLeast(Rotation:DumpThreshold())
         if works then self.queue:SetAlpha(alpha) else self.queue:SetAlpha(1) end
     end
+    self.banner:SetShown(pick.execute)
     self:UpdateRage()
-    self.banner:SetShown(execute)
-
-    -- Battle Shout: grey with "?" until we know when you last shouted
-    if ns.Spells:Known("Battle Shout") then
-        local left, due = ns.Rotation:ShoutState()
-        ShowIcon(self.shout, "Battle Shout", due and RED or nil)
-        self.shout.tex:SetDesaturated(left == nil)
-        self.shout.timer:SetText(FormatTime(left))
-        if due then
-            self.shout.timer:SetTextColor(RED[1], RED[2], RED[3])
-        else
-            self.shout.timer:SetTextColor(1, 1, 1)
-        end
-    else
-        self.shout:Hide()
-    end
-    for i, icon in ipairs(self.cds) do
-        local name = cooldowns[i]
-        ShowIcon(icon, name, (execute and name and burst[name]) and GOLD or nil)
-    end
+    self:UpdateShout()
+    self:UpdateTracked(pick)
 end

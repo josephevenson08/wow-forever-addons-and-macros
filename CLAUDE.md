@@ -28,8 +28,9 @@ server.
   try to get around secret values. Don't build threat calculators or
   enemy-cooldown trackers.
 - Showing a secret value is fine when Blizzard's documented display path does
-  it: `UnitPowerPercent(unit, power, false, curve)` with a `C_CurveUtil` curve,
-  passed straight to `SetAlpha`/`SetValue`/`SetText` (see FuryFocus/Rage.lua).
+  it: `UnitPowerPercent(unit, power, false, curve)` or
+  `UnitHealthPercent(unit, true, curve)` with a `C_CurveUtil` curve, passed
+  straight to `SetAlpha`/`SetValue`/`SetText` (see FuryFocus/Rage.lua).
   Never branch on the result, compare it (not even with nil) or store it.
 - Secret values: `UnitHealth` and some unit names/booleans can't be used in
   math, comparisons, or string building. Guard with `issecretvalue`.

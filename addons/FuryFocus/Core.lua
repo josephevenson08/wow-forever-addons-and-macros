@@ -12,27 +12,30 @@ local PREFIX = "|cffff4020Fury Focus|r:"
 local defaults = {
     locked = true,
     scale = 1,
-    show = "combat",    -- "combat": in combat or with an enemy targeted; "always"
+    show = "raid",      -- "raid": only in raids; "combat": any fight; "always"
     mode = "fury",      -- "fury": our priority; "blizzard": Blizzard's Rotation Assistant pick
     sunder = true,      -- Sunder Armor at the pull
     sunderStacks = 3,   -- 1-4: that many at the pull; 5: keep all 5 up yourself
     aoe = false,        -- adds: Cleave as the Rage dump, no Sunder, no stance swaps
-    swaps = true,       -- swap to Battle Stance for Spearing Strike, Overpower and Rend
-    rend = true,        -- keep Rend up (off for bosses that can't bleed)
+    swaps = true,       -- swap to Battle Stance for Overpower and Spearing Strike
+    rend = true,        -- add Rend to those trips (off for bosses that can't bleed)
     hamstring = "auto", -- Hamstring as a filler: "on", "off", or "auto" (Shaman in the group)
     dumpRage = 40,      -- light Heroic Strike at this much Rage
     cleaveRage = 25,    -- light Cleave at this much Rage
     rageBar = true,     -- the Rage bar under the icons
-    cooldowns = true,   -- show Death Wish, Recklessness, Bloodrage, racials when ready
+    cooldowns = true,   -- track Bloodrage, Berserker Rage, Death Wish, Recklessness, racials
 }
 
--- Settings saved by 0.1.0 still hold its old defaults. Move those to the new
--- ones, and leave anything you changed yourself alone.
-local DB_VERSION = 2
-local OLD_DEFAULTS = { sunderStacks = 5, dumpRage = 60 }
+-- Settings saved by an older version still hold its defaults. Move those to
+-- the new ones, and leave anything you changed yourself alone.
+local DB_VERSION = 3
+local OLD_DEFAULTS = {
+    { sunderStacks = 5, dumpRage = 60 },   -- version 1 (0.1.0)
+    { show = "combat" },                   -- version 2 (0.2.x)
+}
 local function Upgrade(db)
-    if (db.version or 1) < 2 then
-        for key, old in pairs(OLD_DEFAULTS) do
+    for version = db.version or 1, DB_VERSION - 1 do
+        for key, old in pairs(OLD_DEFAULTS[version]) do
             if db[key] == old then db[key] = nil end
         end
     end
@@ -133,6 +136,8 @@ function handlers.PLAYER_REGEN_DISABLED()
     ns.Rage:Retry()
 end
 function handlers.PLAYER_REGEN_ENABLED() ns.Rotation:OnCombat(false) end
+function handlers.ENCOUNTER_START() ns.Rotation:OnEncounter(true) end
+function handlers.ENCOUNTER_END() ns.Rotation:OnEncounter(false) end
 function handlers.GROUP_ROSTER_UPDATE() ns.Rotation:CheckGroup() end
 function handlers.SPELL_UPDATE_COOLDOWN() ns.Spells:NoteCooldowns() end
 function handlers.SPELL_ACTIVATION_OVERLAY_GLOW_SHOW(spellID) ns.Spells:SetGlow(spellID, true) end
@@ -163,7 +168,7 @@ for _, event in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "UNIT_SPELLCAST_SUCCEED
                          "ACTIONBAR_SLOT_CHANGED", "UPDATE_BINDINGS", "UPDATE_BONUS_ACTIONBAR",
                          "ACTIONBAR_PAGE_CHANGED", "UPDATE_SHAPESHIFT_FORM", "UPDATE_MACROS",
                          "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED", "PLAYER_REGEN_DISABLED",
-                         "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "SPELL_UPDATE_COOLDOWN",
+                         "PLAYER_REGEN_ENABLED", "ENCOUNTER_START", "ENCOUNTER_END", "GROUP_ROSTER_UPDATE", "SPELL_UPDATE_COOLDOWN",
                          "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", "SPELL_ACTIVATION_OVERLAY_GLOW_HIDE" }) do
     ns.RegisterEvent(event)
 end
@@ -191,19 +196,25 @@ function commands.help()
     print("  /fury unlock | lock - move the icons, then lock them in place")
     print("  /fury scale 1.2 - icon size, 0.5 to 3")
     print("  /fury aoe [on|off] - AoE mode: Cleave instead of Heroic Strike, no stance swaps (" .. OnOff(ns.db.aoe) .. ")")
-    print("  /fury swaps [on|off] - Battle Stance trips for Spearing Strike, Overpower, Rend (" .. OnOff(ns.db.swaps) .. ")")
-    print("  /fury rend [on|off] - Rend; turn it off when the boss can't bleed (" .. OnOff(ns.db.rend) .. ")")
+    print("  /fury swaps [on|off] - Battle Stance trips for Overpower and Spearing Strike (" .. OnOff(ns.db.swaps) .. ")")
+    print("  /fury rend [on|off] - add Rend to those trips; off when the boss can't bleed (" .. OnOff(ns.db.rend) .. ")")
     print("  /fury hamstring auto|on|off - Hamstring filler; auto = with a Shaman in your group (" .. ns.db.hamstring .. ")")
     print("  /fury sunder on|off|1-5 - Sunders at the pull; 5 = keep it up yourself (" .. OnOff(ns.db.sunder)
         .. ", " .. ns.db.sunderStacks .. ")")
     print("  /fury rage 40 - light Heroic Strike at this much Rage (" .. ns.db.dumpRage .. ")")
     print("  /fury cleave 25 - light Cleave at this much Rage (" .. ns.db.cleaveRage .. ")")
     print("  /fury bar [on|off] - the Rage bar (" .. OnOff(ns.db.rageBar) .. ")")
-    print("  /fury cds [on|off] - burst cooldown icons (" .. OnOff(ns.db.cooldowns) .. ")")
-    print("  /fury show combat|always - when the icons show (" .. ns.db.show .. ")")
+    print("  /fury cds [on|off] - Bloodrage, Berserker Rage, Death Wish, Recklessness icons (" .. OnOff(ns.db.cooldowns) .. ")")
+    print("  /fury show raid|combat|always - only in raids, in any fight, or all the time (" .. ns.db.show .. ")")
     print("  /fury mode fury|blizzard - our priority, or Blizzard's Rotation Assistant (" .. ns.db.mode .. ")")
     print("  /fury status - what the game lets the addon see")
     print("  /fury reset - reset settings and position")
+end
+
+-- So nobody wonders where the icons went.
+local function HiddenNote()
+    if ns.db.show ~= "raid" or not ns.Display.frame or ns.Display:InRaid() then return "" end
+    return " The icons are hidden until you're in a raid. To practice on a dummy: /fury show combat"
 end
 
 function commands.unlock()
@@ -215,7 +226,7 @@ end
 function commands.lock()
     ns.db.locked = true
     if ns.Display.frame then ns.Display:ApplyLock() end
-    ns.Print("locked.")
+    ns.Print("locked." .. HiddenNote())
 end
 
 function commands.scale(arg)
@@ -272,12 +283,12 @@ function commands.cleave(arg) RageSetting("cleaveRage", "cleave", "Cleave", arg)
 
 function commands.show(arg)
     arg = (arg or ""):lower()
-    if arg ~= "combat" and arg ~= "always" then
-        ns.Print("use /fury show combat or /fury show always")
+    if arg ~= "raid" and arg ~= "combat" and arg ~= "always" then
+        ns.Print("use /fury show raid, combat or always")
         return
     end
     ns.db.show = arg
-    ns.Print("icons show: " .. arg)
+    ns.Print("icons show: " .. arg .. "." .. HiddenNote())
 end
 
 function commands.mode(arg)
@@ -305,6 +316,11 @@ function commands.status()
     local lit, why = ns.Rage:Works()
     print("  Heroic Strike lit by Rage: " .. (lit and "yes"
         or ("no (" .. tostring(why) .. "), so it shows while Bloodthirst and Whirlwind are both on cooldown")))
+    local health, whyNot = ns.Rage:HealthWorks()
+    print("  Death Wish lit by boss health: " .. (health and "yes"
+        or ("no (" .. tostring(whyNot) .. "), so it waits for Execute range")))
+    print("  Icons: " .. ns.db.show .. (ns.Display.frame and ns.Display:InRaid() and " (in a raid now)" or " (not in a raid now)")
+        .. ", target is " .. (ns.Rotation:OnBoss() and "a boss" or "not a boss"))
     print("  Stance: " .. tostring(ns.Spells:Stance()))
     print("  Overpower highlighted: " .. tostring(ns.Spells:Glowing("Overpower")))
     print("  Hamstring filler: " .. ns.db.hamstring .. (ns.Rotation:HamstringOn() and " (on now)" or " (off now)"))

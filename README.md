@@ -20,7 +20,7 @@ for how to add a macro in game.
 | Addon | What it does | Open with | Version |
 | ----- | ------------ | --------- | ------- |
 | [Wyvern Wits](addons/WyvernWits) | Reverse-trivia minigame on flight paths: rarer valid answers send an 8-bit Thrall diving deeper | `/wits`, or it opens on takeoff | 0.1.0 |
-| [Fury Focus](addons/FuryFocus) | Fury warrior rotation icons with your keybinds: Whirlwind, Bloodthirst, stance swaps, execute phase and cooldowns, with Heroic Strike lit by Rage. Movable anywhere | `/fury` | 0.2.1 |
+| [Fury Focus](addons/FuryFocus) | Fury warrior raid rotation icons with your keybinds: Whirlwind, Bloodthirst, stance swaps, Rage cooldowns, and Death Wish and Recklessness timed into the execute phase. Only shows in raids | `/fury` | 0.3.0 |
 | [Ore Atlas](addons/OreAtlas) | Mining leveling guide: every ore's skill colors, where to find it, and your Mining progress. Pairs with GatherMate2 | `/ore` | 0.3.0 |
 
 The addons haven't been fully tested in game yet. If you hit a Lua error, turn on
