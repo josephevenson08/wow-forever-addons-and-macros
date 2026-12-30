@@ -20,7 +20,7 @@ for how to add a macro in game.
 | Addon | What it does | Open with | Version |
 | ----- | ------------ | --------- | ------- |
 | [Wyvern Wits](addons/WyvernWits) | Reverse-trivia minigame on flight paths: rarer valid answers send an 8-bit Thrall diving deeper | `/wits`, or it opens on takeoff | 0.1.0 |
-| [Fury Focus](addons/FuryFocus) | Fury warrior raid rotation icons with your keybinds: Whirlwind, Bloodthirst, stance swaps, Rage cooldowns, and Death Wish and Recklessness timed into the execute phase. Only shows in raids | `/fury` | 0.3.0 |
+| [Fury Focus](addons/FuryFocus) | Fury warrior raid rotation icons with your keybinds: Whirlwind, Bloodthirst, stance swaps, Rage cooldowns, and Death Wish and Recklessness timed into the execute phase. Only shows in raids | `/fury` | 0.3.1 |
 | [Ore Atlas](addons/OreAtlas) | Mining leveling guide: every ore's skill colors, where to find it, and your Mining progress. Pairs with GatherMate2 | `/ore` | 0.3.0 |
 
 The addons haven't been fully tested in game yet. If you hit a Lua error, turn on
@@ -55,6 +55,27 @@ _Preview rendered from the addon's own sprite, colors and layout. Real in-game s
   `/wits auto on` to skip the Start button, `/wits stats` for your records.
 
 [Full Wyvern Wits README](addons/WyvernWits/README.md)
+
+## Fury Focus
+
+A raid rotation helper for Fury warriors. A small, movable set of icons shows
+what to press next, with the key it's bound to. It only shows in raids.
+
+- **Next ability:** one large icon, from Whirlwind and Bloodthirst to
+  Execute. A blue border means a quick stance swap, for Overpower or
+  Spearing Strike.
+- **Rage dump:** Heroic Strike lights up at 40 Rage, or Cleave at 25 in AoE
+  mode.
+- **Burst:** a gold icon times Death Wish for the last 30 seconds of a boss
+  fight and Recklessness for the execute phase.
+- **Cooldown row:** Battle Shout, Bloodrage, Berserker Rage, Death Wish and
+  Recklessness with countdowns, and a gold edge when it's time to press.
+- **Checked against real data:** the priority was compared in the WoWSims
+  Forever simulator and with 13 top Warcraft Logs parses.
+- **Commands:** `/fury unlock` to move it, `/fury show combat` to practice
+  on a dummy, `/fury status` to see what the game lets it read.
+
+[Full Fury Focus README](addons/FuryFocus/README.md)
 
 ## Ore Atlas
 

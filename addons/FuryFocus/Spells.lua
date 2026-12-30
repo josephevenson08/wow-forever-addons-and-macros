@@ -210,7 +210,7 @@ local function ShortKey(key)
     key = key:gsub("SHIFT%-", "S"):gsub("CTRL%-", "C"):gsub("ALT%-", "A"):gsub("META%-", "M")
     key = key:gsub("NUMPAD", "N"):gsub("MOUSEWHEELUP", "WU"):gsub("MOUSEWHEELDOWN", "WD")
     key = key:gsub("MIDDLEMOUSE", "M3"):gsub("BUTTON", "M")
-    key = key:gsub("SPACE", "Sp"):gsub("BACKSPACE", "Bs"):gsub("CAPSLOCK", "Cap")
+    key = key:gsub("BACKSPACE", "Bs"):gsub("SPACE", "Sp"):gsub("CAPSLOCK", "Cap")
     return key
 end
 

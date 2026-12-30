@@ -241,8 +241,8 @@ local function Starved(name)
     return noRage and not usable
 end
 
--- Hamstring only pays off with Windfury Totem, so "auto" means "there's a
--- Shaman in your group".
+-- Hamstring only pays off with Windfury Totem, which reaches the whole raid
+-- on Forever. So "auto" means "there's a Shaman in your raid or party".
 local shaman = false
 function Rotation:CheckGroup()
     shaman = false
@@ -323,8 +323,10 @@ local function FuryPick(execute)
     end
 
     if execute then
-        -- Recklessness needs Berserker Stance, so go home for it first
-        if canReturn and db.cooldowns and not Busy("Recklessness") and Try(BERSERKER) then return pick end
+        -- Recklessness needs Berserker Stance, so on a boss go home for it first
+        if canReturn and db.cooldowns and Rotation:OnBoss() and not Busy("Recklessness") and Try(BERSERKER) then
+            return pick
+        end
         if db.aoe and Try("Whirlwind") then return pick end
         if Try("Execute") then return pick end
         -- short on Rage: Bloodrage and your swings bring it back

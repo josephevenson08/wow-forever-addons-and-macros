@@ -21,24 +21,30 @@ icons shows what to press next, with the key it's bound to in the corner. It
   "?" until the addon knows when you last shouted.
 - **Execute phase:** once the boss is in Execute range you get an "EXECUTE"
   banner. Press the gold icon until it's gone, then Execute until it's dead.
+- **Trash:** no gold icon and no Rend. In Execute range, just Execute.
 
-Interface 16001 (WoW Forever). Version 0.3.0. This version hasn't been tested
-in game yet.
+Interface 16001 (WoW Forever), English client only, because it looks spells up
+by their English names. Version 0.3.1. It passes our mock tests, but it hasn't
+been tested in game yet.
 
 ## Install and set up
 
 1. Copy the `FuryFocus` folder into
    `World of Warcraft\_forever_\Interface\AddOns\`, then restart the game.
-   Updating from 0.2? Restart the game too, `/reload` isn't enough.
 2. Type `/fury unlock`, drag the icons where you want them, then
    `/fury lock`. You can also click Fury Focus in the minimap addon menu to
    unlock or lock.
 3. Type `/fury status` once out of combat and once while hitting a target
    dummy. It lists your keybinds and what the game lets the addon see.
 
-Outside a raid the icons stay hidden. To practice on a target dummy, type
-`/fury show combat`, and `/fury show raid` when you're done. Inside a raid
-they show in combat or while you target an enemy.
+Outside a raid the icons stay hidden, dungeons included. To practice on a
+target dummy, type `/fury show combat`, and `/fury show raid` when you're
+done. Inside a raid they show in combat or while you target an enemy.
+
+**Updating:** delete the old `FuryFocus` folder, copy in the new one and
+restart the game. The first line of `/fury` shows the version you're running.
+Your settings and icon position are kept. The one change coming from 0.2: the
+icons switch to raids only, unless you had picked `/fury show always`.
 
 ## The priority
 
@@ -46,7 +52,8 @@ Level 60 raid Fury, dual-wielding, one target:
 
 1. **Battle Shout** if it has run out.
 2. **Execute phase:** Death Wish and Recklessness if they're ready (the gold
-   icon), then **Execute** and nothing else.
+   icon), then **Execute** and nothing else. Recklessness needs Berserker
+   Stance, so if you're in Battle Stance on a boss, it sends you back first.
 3. **Sunder Armor**, 3 at the pull.
 4. **Overpower** when it lights up and you're at 35 Rage or less: swap to
    Battle Stance, hit it, swap back.
@@ -55,7 +62,8 @@ Level 60 raid Fury, dual-wielding, one target:
 7. When neither is an option:
    - refresh **Battle Shout** under 10 seconds
    - swap to Battle Stance for **Spearing Strike**, at 35 Rage or less
-   - **Hamstring**, only with a Shaman in the group (it fishes for Windfury)
+   - **Hamstring**, only with a Shaman in the raid (it fishes for Windfury
+     Totem, which reaches the whole raid within 30 yards)
    - **Reckless Swings**
    - **Berserker Rage**
 8. **Heroic Strike** on top of all that, at 40 Rage or more. Not in the
@@ -209,8 +217,9 @@ stance, which buttons the game highlights, and your own casts.
   like "invisible below 40". Fury Focus uses that for the Rage bar, Heroic
   Strike, stance swaps, Bloodrage and Death Wish. If the game refuses it,
   Heroic Strike shows while Bloodthirst and Whirlwind are both on cooldown,
-  swaps show at any Rage, and Death Wish waits for Execute range.
-  `/fury status` says which one you're getting.
+  swaps show at any Rage, Bloodrage's edge is gold whenever it's ready, and
+  Death Wish waits for Execute range. `/fury status` says which one you're
+  getting.
 - **Overpower:** in Berserker Stance the addon only knows it's up if the game
   highlights the button. If it doesn't, you'll see Overpower only while
   you're in Battle Stance anyway.
@@ -242,17 +251,18 @@ ElvUI) aren't detected yet. Key names are shortened: `S` = Shift, `C` = Ctrl,
 
 | Command | What it does |
 | --- | --- |
+| `/fury` | Your version and the list of commands |
 | `/fury unlock`, `/fury lock` | Move the icons, then lock them in place |
 | `/fury scale 1.2` | Icon size, 0.5 to 3 |
-| `/fury aoe [on\|off]` | AoE mode: Cleave instead of Heroic Strike, no stance swaps |
-| `/fury rage 40` | Rage at which Heroic Strike lights up |
-| `/fury cleave 25` | Rage at which Cleave lights up |
+| `/fury aoe [on\|off]` | AoE mode: Cleave instead of Heroic Strike, no Sunder, no stance swaps |
+| `/fury rage 40` | Rage at which Heroic Strike lights up, 15 to 100 |
+| `/fury cleave 25` | Rage at which Cleave lights up, 15 to 100 |
 | `/fury swaps [on\|off]` | Trips to Battle Stance for Overpower and Spearing Strike |
 | `/fury rend [on\|off]` | Add Rend to those trips |
-| `/fury hamstring auto\|on\|off` | Hamstring filler; `auto` means with a Shaman in the group |
+| `/fury hamstring auto\|on\|off` | Hamstring filler; `auto` means with a Shaman in the raid or party |
 | `/fury sunder on\|off\|1-5` | 1 to 4: that many at the pull. 5: keep it up yourself |
 | `/fury bar [on\|off]` | The Rage bar |
-| `/fury cds [on\|off]` | Bloodrage, Berserker Rage, Death Wish, Recklessness and racials |
+| `/fury cds [on\|off]` | The cooldown row (except Battle Shout) and the gold burst icon |
 | `/fury show raid\|combat\|always` | Only in raids (default), in any fight, or all the time |
 | `/fury mode fury\|blizzard` | Our priority, or Blizzard's Rotation Assistant |
 | `/fury status` | What the game lets the addon see, and your keybinds |
