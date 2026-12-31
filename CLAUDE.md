@@ -50,6 +50,8 @@ addons/<Name>/          one folder per addon; folder name == TOC name
   Core.lua
 macros/<class>/         macro guides (README.md per class); tag each macro
                         Forever, Classic, or Both; keep each under 255 chars
+guides/<class>/         raid guides (README.md per class); date every claim and
+                        say whether it comes from logs, the simulator or a guide
 templates/AddonTemplate source for new addons (tokens like __ADDON__)
 art/<set>/              text pixel-art sources (built into addon media)
 scripts/                new-addon.ps1, link-addons.ps1, package.ps1, build-art.js

@@ -1,6 +1,6 @@
 # WoW Forever Addons and Macros
 
-Addons and macros for World of Warcraft: Forever, Blizzard's level-60
+Addons, macros and guides for World of Warcraft: Forever, Blizzard's level-60
 original-Azeroth mode on the modern client (interface 16001), with notes
 for Classic WoW where things differ.
 
@@ -14,6 +14,13 @@ The big Forever difference for warriors: a macro that swaps stance and then
 casts needs **two presses** on Forever (one press in Classic). The warrior
 guide explains this and is written around it. See [macros/](macros/README.md)
 for how to add a macro in game.
+
+## Guides
+
+| Guide | What's there |
+| ----- | ------------ |
+| [Fury warrior](guides/warrior/README.md) | What the top Fury parses in Barrow Deeps and Hyjal Summit run: raid comp, talents, rotation and burst timing, and what each raid buff is worth |
+| [Fury warrior consumables](guides/warrior/consumables.md) | The best consumable for every slot, its DPS value, cheaper swaps, what stacks and where to get it |
 
 ## Addons
 
@@ -141,6 +148,7 @@ full restart. Turn on error popups with `/console scriptErrors 1`.
 ```
 addons/<Name>/            one folder per addon (folder name = TOC name), each with a README
 macros/<class>/           macro guides, one README per class
+guides/<class>/           raid guides: comp, talents, rotation, consumables
 templates/AddonTemplate/  starting point for new addons
 art/                      text pixel-art sources for sprites
 scripts/                  new-addon, link-addons, package, build-art
