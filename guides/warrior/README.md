@@ -1,8 +1,8 @@
 # Fury warrior: what the top parses run
 
-Rotation, talents, consumables and raid comp of the best Fury parses in WoW
-Forever's two raids, and what each piece is worth. Checked on 31 December
-2026.
+Rotation, talents, consumables, enchants and raid comp of the best Fury parses
+in WoW Forever's two raids, and what each piece is worth. Checked on 31
+December 2026.
 
 - **Logs:** 23 top parses from Warcraft Logs (13 from Barrow Deeps, 10 from
   Hyjal Summit), all ranked 1 or 2 on their boss. For comparison, 12 ordinary
@@ -204,6 +204,32 @@ almost nothing else.
 and times Death Wish for you. Its README has the Rage numbers and the full
 priority list.
 
+### Chillhowl: stay in, if your healers agree
+
+35 to 44 seconds into the fight, Chillhowl pulls everyone in for 10 seconds
+with a Blizzard up. About a second after that ends, it smashes everyone within
+20 yards and leaves a void zone under them.
+[Warcraft Tavern's guide](https://www.warcrafttavern.com/forever/guides/chillhowl/)
+says to run at least 20 yards away. Both top parses stayed in and kept hitting:
+
+| From the start of the Blizzard | Top parses (2) | Ordinary parses (6) |
+| --- | --- | --- |
+| Casts in the next 12 seconds | 10 and 14 | 2 to 9 |
+| Damage taken, void zone included | about 7,700 and 10,600 | not checked |
+
+- **Ask your healers before the pull.** If they can't cover that much damage,
+  run out like the guide says.
+- **If you stay,** line your burst up with it. The top two pressed Death Wish at
+  34 and 43 seconds and Recklessness at about 54, on kills of 64 and 66 seconds.
+- **Step off the void zone** after the smash. It did 2,900 and 5,300 of the
+  damage above.
+- **If you run,** Intercept back in right after the smash.
+- **It comes again** about 51 seconds after the first one, so a kill under 85
+  seconds only sees it once.
+
+That's only two top parses on one boss, so try it on a night when a wipe
+doesn't matter.
+
 ## Consumables
 
 Every one of the 23 had Mongoose, a Strength buff, an attack power buff, a
@@ -222,10 +248,48 @@ swaps and where to get them:
 | Food | Any 20 Strength food, then Dragonbreath Chili |
 | Attack power | Juju Might or Winterfall Firewater |
 
+## Enchants
+
+| Slot | Enchant | Top parses (23) | Where it comes from |
+| --- | --- | --- | --- |
+| Head | Arcanum of Rapidity: +1% attack speed | 22 | Libram of Rapidity quest in Dire Maul |
+| Neck | Strength: +5 Strength | 20 | Formula from the vendors below |
+| Cloak | Agility: +5 Agility | 21 | Formula from the vendors below |
+| Chest | Greater Stats: +4 to all stats | 15 | Formula is a world drop |
+| | or Stats: +3 to all stats | 8 | Enchanting trainer in Uldaman |
+| Bracers | Superior Strength: +9 Strength | 22 | Formula drops in Deadwind Pass |
+| Gloves | Superior Strength: +15 Strength | 4 | Formula from the vendors below |
+| | or Greater Strength: +10 Strength | 17 | Formula drops from Blackrock Spire trash |
+| Legs | Arcanum of Rapidity: +1% attack speed | 21 | Same quest as the head |
+| Boots | Greater Agility: +7 Agility | 12 | Formula is a world drop |
+| | or Speed: faster running | 11 | Formula from the vendors below |
+| Weapons | Crusader on both | 22 | Formula drops in the Plaguelands |
+
+The vendors are Beneris in The Barrens (Horde) and Alynsia in the Redridge
+Mountains (Alliance). You don't need the formulas yourself, just an enchanter
+who has them.
+
+What they're worth in the simulator:
+
+| Added to the test setup | DPS | Gain |
+| --- | --- | --- |
+| Nothing | 1,003 | |
+| Attack speed on head and legs | 1,014 | 11 |
+| Head, neck, chest, legs and cloak | 1,026 | 23 |
+| Those five, plus bracers (+9), gloves (+10) and boots (+7) | 1,033 | 30 |
+
+The test setup behind every number on this page has nothing on those five
+slots, and +7 Strength on bracers and gloves.
+
+**These won't put you ahead, but skipping them puts you behind.** In each of
+those five slots, 10 of the 11 ordinary parses with readable gear had the same
+enchants.
+
+The logs show what an enchant does, not its name. The names and sources come
+from the simulator's item list and haven't been checked in game.
+
 ## Gear they share
 
-- **Crusader** on both weapons (22 of 23).
-- **+1% attack speed** on head and legs (20 of 23).
 - Common weapons: Deathbringer, Persuader and Deepscar Knucklebreaker.
 - Item level 61 to 65. The ordinary parses had 60 to 65, so gear isn't what
   separates the two groups.
@@ -244,6 +308,7 @@ swaps and where to get them:
   and [Hyjal Summit Fury rankings](https://forever.warcraftlogs.com/zone/rankings/3002?class=Warrior&spec=Fury&metric=dps)
 - [WoWSims Forever, warrior DPS](https://www.wowsims.com/forever/warrior/dps/)
   and its [source code](https://github.com/wowsims/forever)
+- [Warcraft Tavern: Chillhowl guide](https://www.warcrafttavern.com/forever/guides/chillhowl/)
 - Second Barrow Deeps parses:
   [Chillhowl](https://forever.warcraftlogs.com/reports/9qxY6t7TKkDnFPc2?fight=4),
   [Elder Tangleclaw](https://forever.warcraftlogs.com/reports/FTkMJhprWncDgjHP?fight=10),

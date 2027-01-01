@@ -19,7 +19,7 @@ for how to add a macro in game.
 
 | Guide | What's there |
 | ----- | ------------ |
-| [Fury warrior](guides/warrior/README.md) | What the top Fury parses in Barrow Deeps and Hyjal Summit run: raid comp, talents, rotation and burst timing, and what each raid buff is worth |
+| [Fury warrior](guides/warrior/README.md) | What the top Fury parses in Barrow Deeps and Hyjal Summit run: raid comp, talents, enchants, rotation and burst timing, and what each raid buff is worth |
 | [Fury warrior consumables](guides/warrior/consumables.md) | The best consumable for every slot, its DPS value, cheaper swaps, what stacks and where to get it |
 
 ## Addons
