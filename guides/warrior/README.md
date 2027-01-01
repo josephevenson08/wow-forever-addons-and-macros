@@ -201,8 +201,8 @@ Work backwards from the kill, not forwards from the pull:
 almost nothing else.
 
 [Fury Focus](../../addons/FuryFocus/README.md) shows this priority on screen
-and times Death Wish for you. Its README has the Rage numbers and the full
-priority list.
+and times Death Wish and Recklessness for you. Its README has the Rage numbers
+and the full priority list.
 
 ### Chillhowl: stay in, if your healers agree
 

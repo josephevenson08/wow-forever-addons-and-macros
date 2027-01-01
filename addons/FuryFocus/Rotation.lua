@@ -1,7 +1,7 @@
 -- Fury Focus: the Fury priority for raids.
 --
 -- Level 60 raid Fury, dual-wielding, living in Berserker Stance. The order
--- comes from the WoWSims Forever simulator and 13 top Warcraft Logs parses
+-- comes from the WoWSims Forever simulator and 23 top Warcraft Logs parses
 -- (numbers and links in the README). Each update picks:
 --   main    the next global-cooldown ability to press
 --   swap    Battle Stance, when a trip is worth it. Swapping throws away Rage
@@ -9,13 +9,14 @@
 --           you're low on Rage.
 --   burst   Death Wish, Recklessness, then your racial, on bosses only. It
 --           has its own icon, so saving one for later never hides the
---           rotation. Before Execute range it's only Death Wish, and Display
---           lights it by the boss's health (see DeathWishMarks).
+--           rotation. Before Execute range it's the first two, and Display
+--           lights them by the boss's health (see BurstMarks).
 --   queue   the on-next-swing Rage dump: Heroic Strike, or Cleave in AoE
 --
 -- Priority for the main icon, single target:
 --   1. Battle Shout if it has run out (or is about to, out of combat)
---   2. Execute phase: Execute and nothing else
+--   2. Execute phase: Execute. Only when you can't afford it: a trip to
+--      Battle Stance for Spearing Strike, which is free and gives 15 Rage
 --   3. Sunder Armor, a few at the pull (or kept up, if you set 5)
 --   4. Whirlwind, then Bloodthirst
 --   5. Reckless Swings when neither is an option
@@ -38,6 +39,7 @@ local SUNDER_OPENING = 15      -- seconds into a fight that opening Sunders are 
 local REND, REND_DURATION = "Rend", 21
 local REND_REFRESH = 15        -- in Battle Stance anyway: recast with this much or less left
 local BATTLE, BERSERKER = "Battle Stance", "Berserker Stance"
+local SPEAR = "Spearing Strike"
 
 local GCD = 1.5
 local LAG = 0.2                -- how far a filler may push Bloodthirst or Whirlwind back
@@ -56,12 +58,23 @@ for _, name in ipairs({ "Bloodthirst", "Whirlwind", "Execute", "Overpower", "Spe
 end
 
 -- The tracked row: what makes Rage, then what you burst with.
-local TRACKED = { "Bloodrage", "Berserker Rage", "Death Wish", "Recklessness", "Blood Fury", "Berserking" }
+local TRACKED = { SPEAR, "Bloodrage", "Berserker Rage", "Death Wish", "Recklessness", "Blood Fury", "Berserking" }
 local BURST = { "Death Wish", "Recklessness", "Blood Fury", "Berserking" }
 
 Rotation.SWAP_RAGE = 35        -- a swap keeps 25 Rage, so go at this much or less
 Rotation.BLOODRAGE_RAGE = 50   -- Bloodrage lights up at this much Rage or less
-local DEATH_WISH, DEATH_WISH_COOLDOWN = 30, 180
+local DEATH_WISH_COOLDOWN = 180
+
+-- When to press the big two before Execute range, in seconds:
+--   cover  how long before the kill (Recklessness lasts 15, plus its own
+--          global cooldown)
+--   lead   at the latest, this long before Execute range starts, so it doesn't
+--          cost you an Execute
+local TIMING = { ["Death Wish"] = { cover = 30, lead = 3.5 }, ["Recklessness"] = { cover = 17, lead = 2 } }
+
+-- Raids burst at the end: in 47 logged kills the last 20% took about a quarter
+-- less time than the rest of the fight would suggest. So it counts as 15%.
+local FINISH = 5
 
 ---------------------------------------------------------------------------
 -- Things we track ourselves from your own casts
@@ -98,7 +111,7 @@ function Rotation:OnOwnCast(name)
     elseif name == REND then
         lastRend = now
         tripPaid = true
-    elseif name == "Overpower" or name == "Spearing Strike" then
+    elseif name == "Overpower" or name == SPEAR then
         tripPaid = true
     end
 end
@@ -120,22 +133,28 @@ function Rotation:OnEncounter(started)
     if started then fightStart = bossStart end
 end
 
--- When to press Death Wish, as marks on the boss's health bar. It should
--- cover the last 30 seconds. We can't see the health, but we do know how long
--- the fight has lasted: after 60 seconds, a boss at 33% has about 30 to go.
--- So: seconds left = elapsed * health / (1 - health), solved for health.
--- Returns low, high in percent. Press it at `low` or below. Also press it at
--- `high` or above (nil at first): that fight will last longer than the
--- cooldown, so you get it back for the end.
-function Rotation:DeathWishMarks()
-    local start = bossStart or fightStart
-    if not start then return 20 end
-    local elapsed = GetTime() - start
-    local low = math.max(20, math.min(50, math.floor(100 * DEATH_WISH / (DEATH_WISH + elapsed) + 0.5)))
+-- The boss's health (in percent) when it has `seconds` to live, going by how
+-- fast it has dropped so far:
+--   seconds left = elapsed * (health - FINISH) / (100 - health)
+local function HealthAt(seconds, elapsed)
+    return (100 * seconds + FINISH * elapsed) / (seconds + elapsed)
+end
+
+-- When to press Death Wish or Recklessness, as marks on the boss's health
+-- bar. We can't see the health, but we do know how long the fight has lasted:
+-- after 60 seconds, a boss at 36.5% has about 30 to go.
+-- Returns low, high in percent. Press it at `low` or below. Death Wish also
+-- goes at `high` or above (nil at first): that fight will last longer than
+-- its cooldown, so you get it back for the end.
+function Rotation:BurstMarks(name)
+    local start, timing = bossStart or fightStart, TIMING[name]
+    if not start or not timing then return 20 end
+    local elapsed = math.max(1, GetTime() - start)
+    local low = math.max(HealthAt(timing.cover, elapsed), 20 + 80 * timing.lead / elapsed)
+    low = math.floor(2 * math.min(50, low) + 0.5) / 2
     local high
-    if elapsed >= 15 then
-        local both = DEATH_WISH_COOLDOWN + 5
-        high = math.max(low + 2, math.ceil(100 * both / (both + elapsed)))
+    if name == "Death Wish" and elapsed >= 15 then
+        high = math.max(low + 2, math.ceil(HealthAt(DEATH_WISH_COOLDOWN + 5, elapsed)))
     end
     return low, high
 end
@@ -219,15 +238,16 @@ function Rotation:ExecutePhase()
     return noRage and executeSeen
 end
 
+local function GCDLeft()
+    return math.max(0, lastGCD + GCD - GetTime())
+end
+
 -- Bloodthirst / Whirlwind: is there room for a whole other global cooldown
 -- before it comes back? Not learned counts as room.
 local function Away(name)
     if not S:Known(name) then return true end
     if not S:OnCooldown(name) or not lastCast[name] then return false end
-    local now = GetTime()
-    local left = lastCast[name] + CORE_COOLDOWN[name] - now
-    local gcdLeft = math.max(0, lastGCD + GCD - now)
-    return left >= gcdLeft + GCD - LAG
+    return lastCast[name] + CORE_COOLDOWN[name] - GetTime() >= GCDLeft() + GCD - LAG
 end
 
 local function Room()
@@ -323,6 +343,8 @@ local function FuryPick(execute)
     end
 
     if execute then
+        -- in Battle Stance anyway: 15 free Rage for the next Execute
+        if inBattle and not db.aoe and Try(SPEAR) then return pick end
         -- Recklessness needs Berserker Stance, so on a boss go home for it first
         if canReturn and db.cooldowns and Rotation:OnBoss() and not Busy("Recklessness") and Try(BERSERKER) then
             return pick
@@ -331,6 +353,12 @@ local function FuryPick(execute)
         if Try("Execute") then return pick end
         -- short on Rage: Bloodrage and your swings bring it back
         if inBattle and Try("Overpower") then return pick end
+        -- Execute always empties your Rage, so only go for Spearing Strike if
+        -- you still can't afford the next one once the global cooldown is up
+        if canSwap and Starved("Execute") and GCDLeft() <= LAG and S:Known(SPEAR) and not S:OnCooldown(SPEAR)
+            and Try(BATTLE) then
+            return pick
+        end
         if canReturn and Try(BERSERKER) then return pick end
         if db.aoe then Try("Reckless Swings") end
         return pick
@@ -344,13 +372,13 @@ local function FuryPick(execute)
     local swap
     if canSwap then
         local overpower = S:Glowing("Overpower") and not S:OnCooldown("Overpower")
-        local spear = room and not shoutDue and S:Known("Spearing Strike") and not S:OnCooldown("Spearing Strike")
+        local spear = room and not shoutDue and S:Known(SPEAR) and not S:OnCooldown(SPEAR)
         if overpower or spear then swap = BATTLE end
     end
 
     if inBattle and not db.aoe then
         -- finish what we came for, add Rend, and go back
-        if Try("Overpower") or Try("Spearing Strike") or Try("Bloodthirst") then return pick end
+        if Try("Overpower") or Try(SPEAR) or Try("Bloodthirst") then return pick end
         if room and shoutDue and Try(SHOUT) then return pick end
         if RendDue() and Try(REND) then return pick end
         if canReturn and Try(BERSERKER) then return pick end
@@ -373,9 +401,8 @@ local picked = {}
 -- The next burst ability, and whether Display should light it by health.
 local function BurstPick(execute)
     if not ns.db.cooldowns or not UnitAffectingCombat("player") or not Rotation:OnBoss() then return nil end
-    if not execute then return S:Ready("Death Wish") and "Death Wish" or nil, true end
     for _, name in ipairs(BURST) do
-        if S:Ready(name) then return name end
+        if S:Ready(name) and (execute or TIMING[name]) then return name, not execute end
     end
 end
 
@@ -408,6 +435,7 @@ local tracked = {}
 -- seconds left (0 = ready, nil = on cooldown for an unknown time) and `cue`:
 --   "now"    press it
 --   "rage"   press it if you're low on Rage (Display lights it by Rage)
+--   "swap"   the same, for a trip to Battle Stance
 --   "health" press it if the boss is low (Display lights it by health)
 function Rotation:Tracked(pick)
     local n = 0
@@ -422,6 +450,12 @@ function Rotation:Tracked(pick)
                     entry.cue = "now"
                 elseif name == pick.burst then
                     entry.cue = pick.byHealth and "health" or "now"
+                elseif name == SPEAR then
+                    if pick.main == BATTLE then
+                        entry.cue = "now"
+                    elseif pick.swap then
+                        entry.cue = "swap"
+                    end
                 elseif name == "Bloodrage" then
                     -- off the global cooldown: in the execute phase it's for
                     -- the moment you can't afford Execute

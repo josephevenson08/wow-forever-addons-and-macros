@@ -3,14 +3,15 @@
 --
 --   [ main ] [queue] [burst]
 --   [== rage |  ==]         main  = next ability to press (large). A swap to
---   [BS][BR][ZR][DW][RK]            Battle Stance covers it at low Rage
+--   [BS][SS][BR][ZR][DW][RK]        Battle Stance covers it at low Rage
 --                           queue = Heroic Strike / Cleave when Rage allows
 --                           burst = Death Wish, Recklessness: press it now
 --                           rage  = your Rage, with a mark at that amount
 --                           BS    = Battle Shout timer
---                           rest  = Bloodrage, Berserker Rage, Death Wish,
---                                   Recklessness: grey with a countdown, in
---                                   color when ready, gold edge = press it
+--                           rest  = Spearing Strike, Bloodrage, Berserker
+--                                   Rage, Death Wish, Recklessness: grey with
+--                                   a countdown, in color when ready, gold
+--                                   edge = press it
 --
 -- Each icon shows the key it's bound to in its top-right corner. Unlock
 -- with /fury unlock to drag it anywhere; lock again with /fury lock.
@@ -21,6 +22,7 @@ local Display = {}
 ns.Display = Display
 
 local MAIN, SMALL, CD = 52, 38, 30
+local COOLDOWNS = 6   -- icons in the bottom row after Battle Shout
 local GAP = 4
 local BAR = 10
 local RED = { 0.9, 0.15, 0.1 }
@@ -133,7 +135,7 @@ end
 function Display:Create()
     if self.frame then return self.frame end
     local f = CreateFrame("Frame", nil, UIParent)
-    f:SetSize(math.max(MAIN + GAP + SMALL, 6 * (CD + GAP)), MAIN + GAP + BAR + 6 + CD)
+    f:SetSize(math.max(MAIN + GAP + SMALL, (COOLDOWNS + 1) * (CD + GAP)), MAIN + GAP + BAR + 6 + CD)
     f:SetFrameStrata("MEDIUM")
     f:SetClampedToScreen(true)
     f:SetMovable(true)
@@ -178,12 +180,12 @@ function Display:Create()
     self.shout = Icon(f, CD)
     self.shout:SetPoint("TOPLEFT", self.main, "BOTTOMLEFT", 0, -GAP - BAR - 6)
     self.cds = {}
-    for i = 1, 5 do
+    for i = 1, COOLDOWNS do
         local icon = Icon(f, CD)
         icon:SetPoint("LEFT", self.cds[i - 1] or self.shout, "RIGHT", GAP, 0)
         self.cds[i] = icon
     end
-    for i = 0, 5 do
+    for i = 0, COOLDOWNS do
         local icon = self.cds[i] or self.shout
         icon.timer = icon:CreateFontString(nil, "OVERLAY")
         icon.timer:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
@@ -246,7 +248,7 @@ end
 
 -- Show sample icons while unlocked so there's something to drag.
 local SAMPLE = { main = "Bloodthirst", queue = "Heroic Strike", burst = "Death Wish",
-                 cds = { "Bloodrage", "Berserker Rage", "Death Wish", "Recklessness" } }
+                 cds = { "Spearing Strike", "Bloodrage", "Berserker Rage", "Death Wish", "Recklessness" } }
 
 -- In a raid: inside a raid instance, or on a world boss with a raid group.
 function Display:InRaid()
@@ -288,7 +290,8 @@ function Display:UpdateShout()
     end
 end
 
--- Bloodrage, Berserker Rage, Death Wish, Recklessness and racials.
+-- Spearing Strike, Bloodrage, Berserker Rage, Death Wish, Recklessness and
+-- racials.
 function Display:UpdateTracked(pick)
     local list = ns.db.cooldowns and ns.Rotation:Tracked(pick) or nil
     for i, icon in ipairs(self.cds) do
@@ -302,8 +305,10 @@ function Display:UpdateTracked(pick)
             local works, alpha
             if entry.cue == "rage" then
                 works, alpha = ns.Rage:AtMost(ns.Rotation.BLOODRAGE_RAGE)
+            elseif entry.cue == "swap" then
+                works, alpha = ns.Rage:AtMost(ns.Rotation.SWAP_RAGE)
             elseif entry.cue == "health" then
-                works, alpha = ns.Rage:Target(ns.Rotation:DeathWishMarks())
+                works, alpha = ns.Rage:Target(ns.Rotation:BurstMarks(entry.name))
                 if not works then icon.glow:Hide() end
             end
             if works then icon.glow:SetAlpha(alpha) end
@@ -352,8 +357,8 @@ function Display:Update()
         self.swap:Hide()
     end
     if pick.burst and pick.byHealth then
-        -- Death Wish for the last 30 seconds can start before Execute range
-        ShowFaded(self.burst, pick.burst, GOLD, false, Rage:Target(Rotation:DeathWishMarks()))
+        -- Death Wish and Recklessness start a little before Execute range
+        ShowFaded(self.burst, pick.burst, GOLD, false, Rage:Target(Rotation:BurstMarks(pick.burst)))
     else
         ShowIcon(self.burst, pick.burst, GOLD)
         self.burst:SetAlpha(1)

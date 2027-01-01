@@ -78,8 +78,8 @@ end
 
 -- Seconds each cooldown lasts. Corrected below whenever the game lets us
 -- read the real one (out of combat).
-local COOLDOWN = { ["Bloodrage"] = 60, ["Berserker Rage"] = 30, ["Death Wish"] = 180, ["Recklessness"] = 1800,
-                   ["Blood Fury"] = 120, ["Berserking"] = 180 }
+local COOLDOWN = { ["Spearing Strike"] = 15, ["Bloodrage"] = 60, ["Berserker Rage"] = 30, ["Death Wish"] = 180,
+                   ["Recklessness"] = 1800, ["Blood Fury"] = 120, ["Berserking"] = 180 }
 local readyAt = {}     -- name -> GetTime() when it comes back
 
 -- You pressed it: start our own countdown, because combat hides the game's.

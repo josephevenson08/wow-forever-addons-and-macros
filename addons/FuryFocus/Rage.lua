@@ -102,7 +102,7 @@ function Rage:Works()
     return works, failed.rage
 end
 
--- Can we light Death Wish by the boss's health? And if not, why?
+-- Can we light the burst icon by the boss's health? And if not, why?
 function Rage:HealthWorks()
     local works = self:Target(50)
     return works, failed.health

@@ -14,17 +14,18 @@ icons shows what to press next, with the key it's bound to in the corner. It
   saving one for later never hides the rotation.
 - **Rage bar:** your Rage, with a white mark at that amount. The edge turns
   gold when you reach it.
-- **Bottom row:** Battle Shout, Bloodrage, Berserker Rage, Death Wish,
-  Recklessness and your racial (Blood Fury or Berserking). Grey with a
-  countdown while on cooldown, in color when ready, and a **gold edge** when
-  it's time to press it. Battle Shout turns red under 10 seconds, and shows a
-  "?" until the addon knows when you last shouted.
+- **Bottom row:** Battle Shout, Spearing Strike, Bloodrage, Berserker Rage,
+  Death Wish, Recklessness and your racial (Blood Fury or Berserking). Grey
+  with a countdown while on cooldown, in color when ready, and a **gold edge**
+  when it's time to press it. Battle Shout turns red under 10 seconds, and
+  shows a "?" until the addon knows when you last shouted.
 - **Execute phase:** once the boss is in Execute range you get an "EXECUTE"
-  banner. Press the gold icon until it's gone, then Execute until it's dead.
+  banner. If the gold icon is still up, press it first. Then it's Execute
+  until the boss is dead.
 - **Trash:** no gold icon and no Rend. In Execute range, just Execute.
 
 Interface 16001 (WoW Forever), English client only, because it looks spells up
-by their English names. Version 0.3.1. It passes our mock tests, but it hasn't
+by their English names. Version 0.4.0. It passes our mock tests, but it hasn't
 been tested in game yet.
 
 ## Install and set up
@@ -51,8 +52,9 @@ icons switch to raids only, unless you had picked `/fury show always`.
 Level 60 raid Fury, dual-wielding, one target:
 
 1. **Battle Shout** if it has run out.
-2. **Execute phase:** Death Wish and Recklessness if they're ready (the gold
-   icon), then **Execute** and nothing else. Recklessness needs Berserker
+2. **Execute phase:** Death Wish and Recklessness if you haven't pressed them
+   yet (the gold icon), then **Execute**. See [below](#the-execute-phase) for
+   the two buttons that help when you run dry. Recklessness needs Berserker
    Stance, so if you're in Battle Stance on a boss, it sends you back first.
 3. **Sunder Armor**, 3 at the pull.
 4. **Overpower** when it lights up and you're at 35 Rage or less: swap to
@@ -92,27 +94,45 @@ with `/fury aoe` to flip it with one key.
 
 ### Burst
 
-Death Wish lasts 30 seconds and should cover the end of the fight. "At 20%" is
-right for a fight of 2.5 minutes or more. In a quick kill the last 20% goes by
-in 10 to 15 seconds, so waiting for it wastes half of Death Wish.
+Death Wish lasts 30 seconds and Recklessness 15, and both should run until the
+boss dies. In a quick kill the last 20% goes by in 10 to 15 seconds, so waiting
+for Execute range wastes part of both.
 
 The addon can't see the boss's health, but it knows how long the fight has
-lasted, so it moves the mark for you:
+lasted, so it moves the marks for you:
 
-| Time since the pull | Death Wish lights up at |
-| --- | --- |
-| 30 seconds | 50% boss health |
-| 1 minute | 33% |
-| 1.5 minutes | 25% |
-| 2 minutes or more | 20% |
+| Time since the pull | Death Wish lights up at | Recklessness lights up at |
+| --- | --- | --- |
+| 30 seconds | 50% boss health | 39.5% |
+| 1 minute | 36.5% | 26% |
+| 1.5 minutes | 29% | 22% |
+| 2 minutes | 24% | 21.5% |
+| 3 minutes | 21.5% | 21% |
+
+The marks stay a little above 20% even in long fights. That way both are
+pressed before the first Execute instead of taking the place of one. They also
+allow for raids bursting at the end: in 47 logged kills, the last 20% took
+about a quarter less time than the rest of the fight would suggest.
 
 If the boss is dying so slowly that Death Wish will be back before the end, it
 lights up early in the fight as well (from 15 seconds in).
 
-**Recklessness** follows at 20%, right before you start pressing Execute. It
-has a 30 minute cooldown, so if you're saving it for a later boss, just ignore
-the icon. All 10 top parses that used it did so 14 to 23 seconds before the
-kill.
+**Recklessness** has a 30 minute cooldown, so if you're saving it for a later
+boss, just ignore the icon. Execute still shows next to it.
+
+### The execute phase
+
+It's one button: **Execute**. Every Execute spends all your Rage, so sometimes
+you can't afford the next one. Only then, the addon shows something else:
+
+1. **Bloodrage** gets its gold edge. It costs no global cooldown.
+2. **Battle Stance**, then **Spearing Strike**, if it's ready. It's free and
+   gives 15 Rage, which pays for the next Execute. Execute works in Battle
+   Stance too, so you stay there until you run dry again.
+
+Whirlwind, Bloodthirst, Reckless Swings and Heroic Strike aren't worth it here
+on one target. With adds, switch to AoE mode: it keeps Whirlwind and Cleave
+going.
 
 ### Stance swaps on one key
 
@@ -147,24 +167,37 @@ Abilities you haven't learned are skipped, so other builds work too.
 
 ## Where the priority comes from
 
-Checked on 26 December 2026 against the WoWSims Forever simulator, and on
-24 December against 13 top Fury parses from Hyjal Summit on Warcraft Logs (12
-players, 991 to 1,618 DPS). The simulations use pre-BiS raid gear, a 17/34/0
-build without Spearing Strike, full raid buffs and one target. Differences
-under 5 DPS are noise.
+Checked on 31 December 2026 against the WoWSims Forever simulator and 23 top
+Fury parses from Barrow Deeps and Hyjal Summit on Warcraft Logs. The
+simulations use raid gear, full raid buffs and one target. Differences under 5
+DPS are noise.
 
-**Death Wish timing**, by fight length:
+**Burst timing**, by fight length, with the 18/33/0 build:
 
-| Fight | Fury Focus 0.3 | Death Wish at 20% | Fury Focus 0.2 |
-| --- | --- | --- | --- |
-| 1 minute | **1,131** | 1,061 | 1,046 |
-| 1.5 minutes | **1,084** | 1,056 | not run |
-| 2 minutes | **1,034** | 1,022 | 1,013 |
-| 3 minutes | **1,003** | 1,003 | 988 |
+| Fight | Fury Focus 0.4 | Fury Focus 0.3 (Recklessness at 20%) |
+| --- | --- | --- |
+| 1 minute | **1,194** | 1,153 |
+| 1 minute 40 | **1,090** | 1,083 |
+| 3 minutes | **1,030** | 1,020 |
 
-In 4 and 5 minute fights, the extra early Death Wish adds 13 to 14 DPS.
+**Spearing Strike and the execute phase**, 3 minutes, 18/33/0, everything else
+as in 0.3:
 
-**What each piece is worth** in a 3 minute fight:
+| Change | DPS |
+| --- | --- |
+| Fury Focus 0.3 | 1,020 |
+| Never pressing Spearing Strike | **1,003** |
+| Execute phase: Spearing Strike when you can't afford Execute (in 0.4) | 1,021 |
+| The same, plus Reckless Swings | 1,019 |
+| The same, plus Whirlwind on cooldown | 1,019 |
+| The same, plus Heroic Strike from 60 Rage | 1,021 |
+| Saving the Mighty Rage Potion for the execute phase | 1,014 |
+
+So Spearing Strike is worth 17 DPS, nearly all of it before Execute range. In
+the execute phase it only fills a gap, and nothing else beats plain Execute.
+
+**What each piece is worth** in a 3 minute fight. This one and the next are
+from 26 December, with a 17/34/0 build without Spearing Strike:
 
 | Fury Focus 0.3 | DPS |
 | --- | --- |
@@ -193,15 +226,27 @@ Recklessness):
 These model perfect play, so treat them as a comparison between rotations,
 not a DPS promise. What the logs add:
 
-- **Rend:** 9 of the 13 parses used it, 1 to 3 times per fight, nearly always
-  on a Battle Stance trip they were making anyway.
+- **Recklessness:** 19 of the 23 used it, 16 of them before their first
+  Execute, and half of them with more than 22 seconds left.
+- **Execute phase:** in phases under 30 seconds, 140 of about 178 global
+  cooldowns were Execute. The rest was mostly Whirlwind on bosses with two
+  targets, then Reckless Swings and Spearing Strike.
+- **Spearing Strike:** 19 of the 23 pressed it, about twice a minute, starting
+  8 to 20 seconds in. They were back in Berserker Stance 2 seconds later.
+- **Our marks:** replayed on 19 of those kills, Death Wish would have gone out
+  25 to 38 seconds before the end in 14 (6 with the old marks). Recklessness
+  would have had a median of 17 seconds left.
+
+And from the first 13 parses, checked on 24 December:
+
+- **Rend:** 9 of the 13 used it, 1 to 3 times per fight, nearly always on a
+  Battle Stance trip they were making anyway.
 - **Bloodrage** hardly matters in the simulator, but it's free. Top players
   press it at around 40 Rage.
 - **Heroic Strike:** they land it anywhere from under 20 to 100 Rage. Change
   the number with `/fury rage 50`.
 - **Hamstring:** the simulator rates it higher than top players use it (0 to 6
   casts a fight).
-- **Execute phase:** all six single-target parses pressed only Execute.
 - **Sunder Armor:** a median of 3 per fight. The simulator assumes someone
   else keeps it up.
 
@@ -215,11 +260,15 @@ stance, which buttons the game highlights, and your own casts.
 - **Rage and boss health:** the addon never learns either number. Blizzard
   provides a way to hand the hidden value straight to the screen, with a rule
   like "invisible below 40". Fury Focus uses that for the Rage bar, Heroic
-  Strike, stance swaps, Bloodrage and Death Wish. If the game refuses it,
-  Heroic Strike shows while Bloodthirst and Whirlwind are both on cooldown,
-  swaps show at any Rage, Bloodrage's edge is gold whenever it's ready, and
-  Death Wish waits for Execute range. `/fury status` says which one you're
-  getting.
+  Strike, stance swaps, Bloodrage, Death Wish and Recklessness. If the game
+  refuses it, Heroic Strike shows while Bloodthirst and Whirlwind are both on
+  cooldown, swaps show at any Rage, Bloodrage's edge is gold whenever it's
+  ready, and Death Wish and Recklessness wait for Execute range.
+  `/fury status` says which one you're getting.
+- **Spearing Strike:** it hits much harder on Giants, Dragonkin and mounted
+  targets, but the addon doesn't treat those bosses differently.
+- **Potions:** not shown. In the simulator, a Mighty Rage Potion is best used
+  as soon as you drop to 30 Rage, not saved for Execute.
 - **Overpower:** in Berserker Stance the addon only knows it's up if the game
   highlights the button. If it doesn't, you'll see Overpower only while
   you're in Battle Stance anyway.

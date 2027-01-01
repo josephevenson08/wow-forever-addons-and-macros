@@ -23,7 +23,7 @@ local defaults = {
     dumpRage = 40,      -- light Heroic Strike at this much Rage
     cleaveRage = 25,    -- light Cleave at this much Rage
     rageBar = true,     -- the Rage bar under the icons
-    cooldowns = true,   -- track Bloodrage, Berserker Rage, Death Wish, Recklessness, racials
+    cooldowns = true,   -- track Spearing Strike, Bloodrage, Berserker Rage, Death Wish, Recklessness, racials
 }
 
 -- Settings saved by an older version still hold its defaults. Move those to
@@ -204,7 +204,7 @@ function commands.help()
     print("  /fury rage 40 - light Heroic Strike at this much Rage (" .. ns.db.dumpRage .. ")")
     print("  /fury cleave 25 - light Cleave at this much Rage (" .. ns.db.cleaveRage .. ")")
     print("  /fury bar [on|off] - the Rage bar (" .. OnOff(ns.db.rageBar) .. ")")
-    print("  /fury cds [on|off] - Bloodrage, Berserker Rage, Death Wish, Recklessness icons (" .. OnOff(ns.db.cooldowns) .. ")")
+    print("  /fury cds [on|off] - Spearing Strike, Rage and burst cooldown icons (" .. OnOff(ns.db.cooldowns) .. ")")
     print("  /fury show raid|combat|always - only in raids, in any fight, or all the time (" .. ns.db.show .. ")")
     print("  /fury mode fury|blizzard - our priority, or Blizzard's Rotation Assistant (" .. ns.db.mode .. ")")
     print("  /fury status - what the game lets the addon see")
@@ -317,8 +317,9 @@ function commands.status()
     print("  Heroic Strike lit by Rage: " .. (lit and "yes"
         or ("no (" .. tostring(why) .. "), so it shows while Bloodthirst and Whirlwind are both on cooldown")))
     local health, whyNot = ns.Rage:HealthWorks()
-    print("  Death Wish lit by boss health: " .. (health and "yes"
-        or ("no (" .. tostring(whyNot) .. "), so it waits for Execute range")))
+    print("  Death Wish and Recklessness lit by boss health: " .. (health and "yes"
+        or ("no (" .. tostring(whyNot) .. "), so they wait for Execute range")))
+    print("  Spearing Strike learned: " .. (ns.Spells:Known("Spearing Strike") and "yes" or "no, so no trips for it"))
     print("  Icons: " .. ns.db.show .. (ns.Display.frame and ns.Display:InRaid() and " (in a raid now)" or " (not in a raid now)")
         .. ", target is " .. (ns.Rotation:OnBoss() and "a boss" or "not a boss"))
     print("  Stance: " .. tostring(ns.Spells:Stance()))
